@@ -7,9 +7,7 @@ class Board:
         self.name = name
         self.out_dir = f"{OUT_DIR}/{name}"
         self.out_sh = f"{OUT_DIR}"
-        with open(js_fn) as json_data:
-            self.json = json.load(json_data)
-            json_data.close()
+        self.json = load_json(js_fn)
         self.build_list = self.json["build"]
         self.installs = self.json["install"]
         self.targets = []

@@ -1,4 +1,4 @@
-import subprocess, os, sys, getpass, shutil, requests, stat, re, fnmatch, platform
+import subprocess, os, sys, getpass, shutil, requests, stat, re, fnmatch, platform, datetime
 from pathlib import Path
 if __name__ != '__main__':
     from . import *
@@ -18,8 +18,14 @@ def qemu_arch_name(arch):
 def host_arch_name():
     return platform.machine()
 
-class Partition(object):
-    pass
+class Partition:
+    def __init__(self):
+        self.name = ""
+        self.first_sector = -1
+        self.size = 0
+        self.size_blk = 0
+        self.guid_type = ""
+        self.guid_part = ""
 
 class OS:
     def __init__(self):
@@ -59,38 +65,32 @@ class OS:
     def load_info(self):
         self.board_overlays = None
         self.board_installs = None
-        with open(f"{CONFIG_DIR}/os_base_{self.arch}.json") as json_data:
-            js_data = json.load(json_data)
-            json_data.close()
-            self.st3_info = js_data["stage3_info"]
-        with open(f"{CONFIG_DIR}/os.json") as json_data:
-            js_data = json.load(json_data)
-            json_data.close()
-            self.st3_prepare = js_data["prepare"]
-            self.st3_update = js_data["update"]
-            self.st3_install = js_data["install"]
-            self.finalize = js_data["finalize"]
-            add_vars(js_data["variables"])
+        js_data = load_json(f"{CONFIG_DIR}/os_base_{self.arch}.json")
+        self.st3_info = js_data["stage3_info"]
+        js_data = load_json(f"{CONFIG_DIR}/os.json")
+        self.st3_prepare = js_data["prepare"]
+        self.st3_update = js_data["update"]
+        self.st3_install = js_data["install"]
+        self.finalize = js_data["finalize"]
+        add_vars(js_data["variables"])
         if self.os_target != "":
-            with open(f"{CONFIG_DIR}/os_{self.os_target}.json") as json_data:
-                js_data = json.load(json_data)
-                json_data.close()
-                if ("prepare" in js_data):
-                    self.st3_prepare["steps"] += js_data["prepare"]["steps"]
-                if ("update" in js_data):
-                    self.st3_update["steps"] += js_data["update"]["steps"]
-                if ("install" in js_data):
-                    self.st3_install["steps"] += js_data["install"]["steps"]
-                if ("finalize" in js_data):
-                    self.finalize["steps"] += js_data["finalize"]["steps"]
-                if ("variables" in js_data):
-                    add_vars(js_data["variables"])
-                if ("board_overlays" in js_data):
-                    self.board_overlays = js_data["board_overlays"]
-                if (self.board_overlays == None):
-                    self.board_installs = self.board.installs
-                else:
-                    self.board_installs = self.board_overlays["install"]
+            js_data = load_json(f"{CONFIG_DIR}/os_{self.os_target}.json")
+            if ("prepare" in js_data):
+                self.st3_prepare["steps"] += js_data["prepare"]["steps"]
+            if ("update" in js_data):
+                self.st3_update["steps"] += js_data["update"]["steps"]
+            if ("install" in js_data):
+                self.st3_install["steps"] += js_data["install"]["steps"]
+            if ("finalize" in js_data):
+                self.finalize["steps"] += js_data["finalize"]["steps"]
+            if ("variables" in js_data):
+                add_vars(js_data["variables"])
+            if ("board_overlays" in js_data):
+                self.board_overlays = js_data["board_overlays"]
+            if (self.board_overlays == None):
+                self.board_installs = self.board.installs
+            else:
+                self.board_installs = self.board_overlays["install"]
         add_var("OS_TARGET", self.os_target)
         add_var("ROOT_FS", self.root_dir)
         #print_vars()
@@ -157,7 +157,7 @@ class OS:
         self.__chroot(cmd, dir=dir)
 
     def __st3_update(self, dir, step):
-        self.update_all
+        self.update_all()()
 
     def __st3_soft_inst(self, dir, step):
         sw_list = " ".join(step["soft_inst"])
@@ -239,17 +239,19 @@ class OS:
                 args = parse_variables("sudo " + args)
                 err_n = args
             else:
+                args = args.copy()
                 args.insert(0, "sudo")
                 err_n = args[1]
         else:
             err_n = args
         if (isinstance(args, str)):
             shell=True
-        p = subprocess.Popen(args, cwd=cwd, env=env, stdout=stdout, stderr=stdout, shell=shell)
-        p.wait()
-        if (p.returncode != 0):
-            Logger.os(f"Command arguments: {args}")
-            Logger.error(f"Command '{err_n}' finished with error code {p.returncode}!")
+        try:
+            run_checked(args, cwd=cwd, env=env, stdout=stdout, stderr=stdout,
+                        shell=bool(shell), description=f"Command '{err_n}'")
+        except RuntimeError as exc:
+            Logger.os(str(exc))
+            Logger.error(f"Command '{err_n}' failed")
 
     def __prepare(self):
         qemu_fn = qemu_arch_name(self.arch)
@@ -401,15 +403,8 @@ class OS:
                 break
 
     def __do_cmd(self, args, cwd=None, env=None, stdin=None, stdout=None):
-        if (stdin != None):
-            p = subprocess.Popen(args, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=stdout, text=True)
-        else:
-            p = subprocess.Popen(args, cwd=cwd, env=env, stdout=stdout, stderr=stdout)
-        if (stdin != None):
-            p.communicate(input=stdin)
-        if (p.wait() != 0):
-            Logger.os(f"Command arguments: {args}")
-            Logger.error(f"Command '{args[0]}' finished with error code!")
+        run_checked(args, cwd=cwd, env=env, stdin=stdin, stdout=stdout,
+                    stderr=stdout, description="OS command")
 
     def __part_prepare(self):
         self.block_size = self.__parse_size(self.board_installs["block_size"])
@@ -437,18 +432,31 @@ class OS:
         Logger.install("\tCreate image file...")
         img_f = Path(path)
         if (img_f.is_file()):
-            shutil.rmtree(path, ignore_errors=True)
+            os.remove(path)
+        elif (img_f.is_dir()):
+            shutil.rmtree(path)
         blk_size = 1024*1024
         blk_count = int(size / blk_size)
+        if blk_count <= 0:
+            raise RuntimeError(f"Image size is too small: {size} bytes")
         self.__do_cmd(["dd", "if=/dev/zero", f"of={path}", f"bs={blk_size}",
             f"count={blk_count}"], stdout=subprocess.DEVNULL)
 
     def __parse_size(self, size):
-        size = size.upper()
-        if not re.match(r' ', size):
-            size = re.sub(r'([BKMGT])', r' \1', size)
-        number, unit = [string.strip() for string in size.split()]
-        return int(float(number)*units[unit])
+        if not isinstance(size, str):
+            raise RuntimeError("Partition size must be a string")
+        size = size.upper().strip()
+        match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([KMGT]?)(B)?", size)
+        if not match:
+            raise RuntimeError(f"Invalid size '{size}'. Expected a value such as 512B, 1M or 1G")
+        number, unit, suffix = match.groups()
+        unit = unit or "B"
+        if unit not in units:
+            raise RuntimeError(f"Unsupported size unit '{unit}'")
+        value = int(float(number) * units[unit])
+        if value <= 0:
+            raise RuntimeError(f"Size must be positive: '{size}'")
+        return value
 
     def __get_img_size(self):
         offset_fix = 1024 * 1024 * 1
@@ -463,7 +471,7 @@ class OS:
         Logger.install("\tCreate partitions table...")
         offset = 0
         idx = 0
-        cmd = ["sgdisk", "-o", img_or_dev, "&&", "sgdisk", "--resize-table=128", "-a", "1"]
+        cmd = ["sgdisk", "--resize-table=128", "-a", "1"]
         for part in self.partitions:
             if part.first_sector > -1:
                 offset = part.first_sector
@@ -471,7 +479,7 @@ class OS:
             cmd.append(f"{idx+1}:{offset}:{offset + part.size_blk}")
             if (part.name != ""):
                 cmd.append("-c")
-                cmd.append(f"{idx}:{part.name}")
+                cmd.append(f"{idx+1}:{part.name}")
             if (part.guid_type != ""):
                 cmd.append("-t")
                 cmd.append(f"{idx+1}:{part.guid_type}")
@@ -485,6 +493,10 @@ class OS:
         if (os.geteuid() != 0) and (from_sudo):
             cmd = ["sudo"] + cmd
         print(f"\tCommand: {' '.join(cmd)}")
+        init_cmd = ["sgdisk", "-o", img_or_dev]
+        if (os.geteuid() != 0) and (from_sudo):
+            init_cmd.insert(0, "sudo")
+        self.__do_cmd(init_cmd, stdout=subprocess.DEVNULL)
         self.__do_cmd(cmd, stdout=subprocess.DEVNULL)
 
     def __prepare_img(self, out_dir):
@@ -618,6 +630,7 @@ class OS:
 
     def install(self, dir_or_dev):
         self.__relaunch_as_sudo()
+        require_tools("sgdisk", "mkfs.ext2", "losetup", "mount", "umount", "dd")
         Logger.install(f"Install to '{dir_or_dev}'")
         is_blk = False
         dir_ch = Path(dir_or_dev)

@@ -1,9 +1,15 @@
-#!/bin/sh
+#!/bin/bash
+set -Eeuo pipefail
 
-OS_DIR_DEF="./root/"
+if [ "$#" -lt 3 ]; then
+    echo "Usage: $0 ROOT_DIR MAIN_ROOT_DIR KERNEL_DIR [COMMAND...]" >&2
+    exit 1
+fi
+
 DDIR=$(realpath "$1")
 ROOT_DIR="$2"
 KPATH="$3"
+shift 3
 
 if [ -z "${DDIR}" ]; then
     echo "No root directory specified!"
@@ -15,36 +21,41 @@ if [ -z "${ROOT_DIR}" ]; then
 fi
 KV=$(make -C "${KPATH}/" --silent kernelversion)
 
+MOUNTED=()
+cleanup() {
+    set +e
+    for mount_point in "${MOUNTED[@]}"; do
+        umount -l "${mount_point}" >/dev/null 2>&1
+    done
+}
+trap cleanup EXIT HUP INT TERM
+
+mount_roots() {
+    mkdir -p "$1"
+    mount --bind "$2" "$1"
+    MOUNTED=("$1" "${MOUNTED[@]}")
+}
+
 # copy custom patches to the chroot environment
-mkdir -p ${DDIR}/etc/portage/patches
+mkdir -p "${DDIR}/etc/portage/patches"
 if [ -d "${ROOT_DIR}/patch/os_custom" ] && [ -n "$(ls -A "${ROOT_DIR}/patch/os_custom/")" ]; then
-    cp -R ${ROOT_DIR}/patch/os_custom/* ${DDIR}/etc/portage/patches/
+    cp -R "${ROOT_DIR}"/patch/os_custom/* "${DDIR}/etc/portage/patches/"
 fi
 
-mkdir -p ${DDIR}/usr/src/linux-${KV}
-mount --bind ${KPATH} ${DDIR}/usr/src/linux-${KV}
-mount --bind ${ROOT_DIR}/files/portage/andreil ${DDIR}/usr/portage/andreil
+mkdir -p "${DDIR}/usr/src/linux-${KV}"
+mount_roots "${DDIR}/usr/src/linux-${KV}" "${KPATH}"
+mount_roots "${DDIR}/usr/portage/andreil" "${ROOT_DIR}/files/portage/andreil"
+mount_roots "${DDIR}/dev" "/dev"
+mount_roots "${DDIR}/dev/shm" "/dev/shm"
+mount_roots "${DDIR}/dev/pts" "/dev/pts"
+mount_roots "${DDIR}/sys" "/sys"
+mount_roots "${DDIR}/proc" "/proc"
+mkdir -p "${DDIR}/var/tmp"
+mount -t tmpfs tmpfs "${DDIR}/var/tmp/"
+MOUNTED=("${DDIR}/var/tmp" "${MOUNTED[@]}")
 
-mount --bind /dev ${DDIR}/dev
-mount --bind /dev/shm ${DDIR}/dev/shm
-mount --bind /dev/pts ${DDIR}/dev/pts
-mount --bind /sys ${DDIR}/sys
-mount --bind /proc ${DDIR}/proc
-mount -t tmpfs tmpfs ${DDIR}/var/tmp/
-if [ -z "$4" ]; then
-    chroot ${DDIR}/ /bin/bash
-    ret=$?
+if [ "$#" -eq 0 ]; then
+    chroot "${DDIR}" /bin/bash
 else
-    chroot ${DDIR}/ /bin/bash -c "${@:4}"
-    ret=$?
+    chroot "${DDIR}" /bin/bash -c "$*"
 fi
-sleep 1s
-umount ${DDIR}/usr/portage/andreil
-umount ${DDIR}/var/tmp
-umount ${DDIR}/usr/src/linux-${KV}
-umount ${DDIR}/proc
-umount ${DDIR}/sys
-umount ${DDIR}/dev/pts
-umount ${DDIR}/dev/shm
-umount ${DDIR}/dev
-exit ${ret}

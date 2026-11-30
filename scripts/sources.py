@@ -154,15 +154,22 @@ class Sources:
     def git_work_get_hash_remote(self):
         if (self.type == "branch"):
             tags = self.repo_bare.git.ls_remote("--branches", "origin", f"{self.version}")
+            if not tags:
+                raise RuntimeError(f"Remote branch '{self.version}' not found")
             return tags.split('\t')[0]
         elif (self.type == "head"):
             tags = self.repo_bare.git.ls_remote("origin", "HEAD")
+            if not tags:
+                raise RuntimeError("Remote HEAD not found")
             return tags.split('\t')[0]
         elif (self.type == "commit"):
-            Logger.error("Unsupported source type!")
+            return self.version
         elif (self.type == "tag"):
             tags = self.repo_bare.git.ls_remote("--tags", "origin", f"tags/{self.version}")
+            if not tags:
+                raise RuntimeError(f"Remote tag '{self.version}' not found")
             return tags.split('\t')[0]
+        raise RuntimeError(f"Unsupported source type '{self.type}'")
 
     def __parse_version(self):
         if (self.type == "branch"):
@@ -203,11 +210,11 @@ class Sources:
         if (patch_f.is_file()):
             patch_bn = os.path.basename(file)
             Logger.build(f"\tApply patch '{patch_bn}'")
-            p = subprocess.Popen(["patch", "--batch", "-p1", "-N",
-                f"--input={file}", "--quiet"], cwd=work_dir)
-            p.wait()
-            if (p.returncode != 0):
-                Logger.error(f"Target '{self.name}' failed to patch!")
+            run_checked(
+                ["patch", "--batch", "-p1", "-N", f"--input={file}", "--quiet"],
+                cwd=work_dir,
+                description=f"Target '{self.name}' failed to patch",
+            )
 
     def do_patch(self, board_name, dir):
         Logger.build(f"Patch...")
@@ -243,10 +250,8 @@ class Sources:
 
     def configure(self, opts):
         opts.insert(0, "./configure")
-        p = subprocess.Popen(opts, cwd=self.work_dir)
-        p.wait()
-        if (p.returncode != 0):
-            Logger.error(f"Target '{self.name}' failed to configure!")
+        run_checked(opts, cwd=self.work_dir,
+                    description=f"Target '{self.name}' failed to configure")
 
     def compile(self, opts, cfg_name):
         #print(f"opts:{opts} target:{target}")
@@ -260,10 +265,8 @@ class Sources:
                 shutil.copyfile(cfg_name, work_cfg_name)
         opts.insert(0, "make")
         opts.append("-j11")
-        p = subprocess.Popen(opts, cwd=self.work_dir)
-        p.wait()
-        if (p.returncode != 0):
-            Logger.error(f"Target '{self.name}' failed to compile!")
+        run_checked(opts, cwd=self.work_dir,
+                    description=f"Target '{self.name}' failed to compile")
         if (cfg_name != ""):
             if (cfg_or.is_file()):
                 # backup old configuration

@@ -16,7 +16,7 @@ class Target:
         self.have_config = False
         for key in meta_js.keys():
             if (self.name != ''):
-                raise "Invalid target definition!"
+                raise ValueError("Invalid target definition: exactly one target key is required")
             self.name = key
             meta_info = meta_js[key]
             self.have_config = meta_info["config"]
@@ -34,9 +34,7 @@ class Target:
         return t
 
     def load_meta(meta_fn):
-        with open(meta_fn) as json_data:
-            js_data = json.load(json_data)
-            json_data.close()
+        js_data = load_json(meta_fn)
         res = []
         for meta in js_data:
             t = Target(meta)

@@ -1,4 +1,8 @@
 import os
+import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT_DIR=Path(os.path.abspath(__file__)).parent.parent
@@ -6,6 +10,53 @@ CONFIG_DIR=f"{ROOT_DIR}/config"
 BUILD_DIR=f"{ROOT_DIR}/build"
 OUT_DIR=f"{ROOT_DIR}/out"
 __variables = []
+
+
+def load_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as json_data:
+            return json.load(json_data)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"Configuration file not found: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            f"Invalid JSON in {path}: line {exc.lineno}, column {exc.colno}: {exc.msg}"
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"Unable to read configuration file {path}: {exc}") from exc
+
+
+def run_checked(args, *, cwd=None, env=None, stdin=None, stdout=None,
+                stderr=None, shell=False, timeout=None, description=None):
+    command_text = " ".join(str(arg) for arg in args) if not shell else str(args)
+    try:
+        result = subprocess.run(
+            args,
+            cwd=cwd,
+            env=env,
+            stdin=stdin,
+            stdout=stdout,
+            stderr=stderr,
+            shell=shell,
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"Command not found: {args[0]}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Command timed out: {command_text}") from exc
+    if result.returncode != 0:
+        prefix = f"{description}: " if description else ""
+        raise RuntimeError(
+            f"{prefix}command failed with exit code {result.returncode}: {command_text}"
+        )
+    return result
+
+
+def require_tools(*tools):
+    missing = [tool for tool in tools if shutil.which(tool) is None]
+    if missing:
+        raise RuntimeError("Missing required tools: " + ", ".join(missing))
 
 def print_vars():
     print("Variables:")

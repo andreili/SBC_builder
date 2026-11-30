@@ -101,106 +101,116 @@ class Initramfs:
 
     def __cpio(self):
         Logger.build(f"\tCreate init.cpio")
-        f = open(f"{ROOT_DIR}/files/initramfs/initramfs.list", "w")
-        f.write("# directory structure\n")
-        f.write("dir /sys           755 0 0\n")
-        f.write("dir /dev           755 0 0\n")
-        f.write("dir /proc          755 0 0\n")
-        f.write("dir /run           755 0 0\n")
-        f.write("dir /bin           755 0 0\n")
-        f.write("dir /var           755 0 0\n")
-        f.write("dir /lib           755 0 0\n")
-        f.write("dir /mnt           755 0 0\n")
-        f.write("dir /etc           755 0 0\n")
-        f.write("dir /root          700 0 0\n")
-        f.write("dir /tmp           755 0 0\n")
-        f.write("dir /mnt/cdrom              755 0 0\n")
-        f.write("dir /mnt/rw_part            755 0 0\n")
-        f.write("dir /mnt/livecd             755 0 0\n")
-        f.write("dir /mnt/overlay            755 0 0\n")
-        f.write("dir /newroot                755 0 0\n")
-        f.write("dir /newroot/mnt            755 0 0\n")
-        f.write("dir /newroot/mnt/cdrom      755 0 0\n")
-        f.write("dir /newroot/mnt/rw_part    755 0 0\n")
-        f.write("dir /newroot/mnt/livecd     755 0 0\n")
-        f.write("dir /newroot/mnt/overlay    755 0 0\n")
-        f.write("#symlinks to easy script starts\n")
-        f.write("slink /bin/[                            busybox                         755 0 0\n")
-        f.write("slink /bin/ash                          busybox                         755 0 0\n")
-        f.write("slink /bin/cat                          busybox                         755 0 0\n")
-        f.write("slink /bin/chmod                        busybox                         755 0 0\n")
-        f.write("slink /bin/cut                          busybox                         755 0 0\n")
-        f.write("slink /bin/echo                         busybox                         755 0 0\n")
-        f.write("slink /bin/mkdir                        busybox                         755 0 0\n")
-        f.write("slink /bin/mknod                        busybox                         755 0 0\n")
-        f.write("slink /bin/mount                        busybox                         755 0 0\n")
-        f.write("slink /bin/sh                           busybox                         755 0 0\n")
-        f.write("slink /bin/touch                        busybox                         755 0 0\n")
-        f.write("slink /bin/uname                        busybox                         755 0 0\n")
-        f.write("slink /bin/sed                          busybox                         755 0 0\n")
-        f.write("slink /bin/ts                           busybox                         755 0 0\n")
-        f.write("slink /lib64                            /lib                            755 0 0\n")
-        f.write("slink /sbin                             /bin                            755 0 0\n")
-        f.write("slink /etc/mtab                         /proc/self/mounts               777 0 0\n")
-        f.write("slink /dev/stderr                       /proc/self/fd/2                 777 0 0\n")
-        f.write("slink /dev/stdin                        /proc/self/fd/0                 777 0 0\n")
-        f.write("slink /dev/std/out                      /proc/self/fd/1                 777 0 0\n")
-        f.write(f"file /bin/busybox            build/common_{self.arch}/initrd/busybox            755 0 0\n")
-        f.write(f"file /bin/udevadm            build/common_{self.arch}/initrd/udevadm            755 0 0\n")
-        f.write(f"file /bin/e2fsck             build/common_{self.arch}/initrd/e2fsck             755 0 0\n")
-        f.write(f"file /bin/resize2fs          build/common_{self.arch}/initrd/resize2fs          755 0 0\n")
-        #f.write(f"file /etc/mke2fs.conf        build/common_{self.arch}/initrd/mke2fs.conf        755 0 0\n")
-        #f.write(f"file /bin/mke2fs2            build/common_{self.arch}/initrd/mke2fs             755 0 0\n")
-        f.write("file /etc/init.def           files/initramfs/init.def        755 0 0\n")
-        f.write("file /etc/init.script        files/initramfs/init.script     755 0 0\n")
-        f.write("file /init                   files/initramfs/init            755 0 0\n")
-        f.write("file /shutdown               files/initramfs/shutdown        755 0 0\n")
-        f.write("file /etc/fstab              files/initramfs/fstab           755 0 0\n")
-        f.write("file /etc/group              files/initramfs/group           755 0 0\n")
-        #f.write("file /etc/ld.so.conf         files/initramfs/ld.so.conf      755 0 0\n")
-        f.write("file /etc/passwd             files/initramfs/passwd          755 0 0\n")
-        f.write("file /etc/shadow             files/initramfs/shadow          755 0 0\n")
-        f.close()
-        f = open(f"{self.files_dir}/init.cpio", "wb")
-        p = subprocess.Popen(["/usr/src/linux/usr/gen_init_cpio",
-            f"{ROOT_DIR}/files/initramfs/initramfs.list"], stdout=f, cwd=ROOT_DIR)
-        p.wait()
-        f.close()
+        with open(f"{ROOT_DIR}/files/initramfs/initramfs.list", "w") as f:
+            f.write("# directory structure\n")
+            f.write("dir /sys           755 0 0\n")
+            f.write("dir /dev           755 0 0\n")
+            f.write("dir /proc          755 0 0\n")
+            f.write("dir /run           755 0 0\n")
+            f.write("dir /bin           755 0 0\n")
+            f.write("dir /var           755 0 0\n")
+            f.write("dir /lib           755 0 0\n")
+            f.write("dir /mnt           755 0 0\n")
+            f.write("dir /etc           755 0 0\n")
+            f.write("dir /root          700 0 0\n")
+            f.write("dir /tmp           755 0 0\n")
+            f.write("dir /mnt/cdrom              755 0 0\n")
+            f.write("dir /mnt/rw_part            755 0 0\n")
+            f.write("dir /mnt/livecd             755 0 0\n")
+            f.write("dir /mnt/overlay            755 0 0\n")
+            f.write("dir /newroot                755 0 0\n")
+            f.write("dir /newroot/mnt            755 0 0\n")
+            f.write("dir /newroot/mnt/cdrom      755 0 0\n")
+            f.write("dir /newroot/mnt/rw_part    755 0 0\n")
+            f.write("dir /newroot/mnt/livecd     755 0 0\n")
+            f.write("dir /newroot/mnt/overlay    755 0 0\n")
+            f.write("#symlinks to easy script starts\n")
+            f.write("slink /bin/[                            busybox                         755 0 0\n")
+            f.write("slink /bin/ash                          busybox                         755 0 0\n")
+            f.write("slink /bin/cat                          busybox                         755 0 0\n")
+            f.write("slink /bin/chmod                        busybox                         755 0 0\n")
+            f.write("slink /bin/cut                          busybox                         755 0 0\n")
+            f.write("slink /bin/echo                         busybox                         755 0 0\n")
+            f.write("slink /bin/mkdir                        busybox                         755 0 0\n")
+            f.write("slink /bin/mknod                        busybox                         755 0 0\n")
+            f.write("slink /bin/mount                        busybox                         755 0 0\n")
+            f.write("slink /bin/sh                           busybox                         755 0 0\n")
+            f.write("slink /bin/touch                        busybox                         755 0 0\n")
+            f.write("slink /bin/uname                        busybox                         755 0 0\n")
+            f.write("slink /bin/sed                          busybox                         755 0 0\n")
+            f.write("slink /bin/ts                           busybox                         755 0 0\n")
+            f.write("slink /lib64                            /lib                            755 0 0\n")
+            f.write("slink /sbin                             /bin                            755 0 0\n")
+            f.write("slink /etc/mtab                         /proc/self/mounts               777 0 0\n")
+            f.write("slink /dev/stderr                       /proc/self/fd/2                 777 0 0\n")
+            f.write("slink /dev/stdin                        /proc/self/fd/0                 777 0 0\n")
+            f.write("slink /dev/std/out                      /proc/self/fd/1                 777 0 0\n")
+            f.write(f"file /bin/busybox            build/common_{self.arch}/initrd/busybox            755 0 0\n")
+            f.write(f"file /bin/udevadm            build/common_{self.arch}/initrd/udevadm            755 0 0\n")
+            f.write(f"file /bin/e2fsck             build/common_{self.arch}/initrd/e2fsck             755 0 0\n")
+            f.write(f"file /bin/resize2fs          build/common_{self.arch}/initrd/resize2fs          755 0 0\n")
+            f.write("file /etc/init.def           files/initramfs/init.def        755 0 0\n")
+            f.write("file /etc/init.script        files/initramfs/init.script     755 0 0\n")
+            f.write("file /init                   files/initramfs/init            755 0 0\n")
+            f.write("file /shutdown               files/initramfs/shutdown        755 0 0\n")
+            f.write("file /etc/fstab              files/initramfs/fstab           755 0 0\n")
+            f.write("file /etc/group              files/initramfs/group           755 0 0\n")
+            f.write("file /etc/passwd             files/initramfs/passwd          755 0 0\n")
+            f.write("file /etc/shadow             files/initramfs/shadow          755 0 0\n")
+        with open(f"{self.files_dir}/init.cpio", "wb") as output:
+            run_checked(
+                ["/usr/src/linux/usr/gen_init_cpio",
+                 f"{ROOT_DIR}/files/initramfs/initramfs.list"],
+                cwd=ROOT_DIR,
+                stdout=output,
+                description="Generate initramfs CPIO",
+            )
 
     def __compress_gzip(self):
         Logger.build(f"\tCompress GZIP")
-        p = subprocess.Popen(["gzip", "-fk", "--best", f"{self.files_dir}/init.cpio"])
-        p.wait()
+        run_checked(["gzip", "-fk", "--best", f"{self.files_dir}/init.cpio"],
+                    description="Compress initramfs with gzip")
 
     def __compress_lzma(self):
         Logger.build(f"\tCompress LZMA")
-        p = subprocess.Popen(["lzma", "-fzk9e", f"{self.files_dir}/init.cpio"])
-        p.wait()
+        run_checked(["lzma", "-fzk9e", f"{self.files_dir}/init.cpio"],
+                    description="Compress initramfs with LZMA")
 
     def __mkimage(self):
         Logger.build(f"\tImage")
-        p = subprocess.Popen(["mkimage", "-A", "arm", "-T", "ramdisk", "-C",
-            "none", "-n", "uInitrd", "-d", f"{self.files_dir}/init.cpio.lzma",
-            f"{self.out_dir}/uInitrd_{self.arch}"])
-        p.wait()
+        mkimage_arch = {"aarch64": "arm64", "armv7l": "arm", "arm": "arm",
+                        "x86_64": "x86"}
+        arch = mkimage_arch.get(self.arch)
+        if arch is None:
+            raise RuntimeError(f"Unsupported initramfs architecture '{self.arch}'")
+        run_checked(
+            ["mkimage", "-A", arch, "-T", "ramdisk", "-C", "none",
+             "-n", "uInitrd", "-d", f"{self.files_dir}/init.cpio.lzma",
+             f"{self.out_dir}/uInitrd_{self.arch}"],
+            description="Create mkimage initramfs",
+        )
 
     def __mkshutdown(self):
         Logger.build(f"\tShutdown image")
         dir_tmp = f"{self.build_dir}/shutdown_img_{self.arch}"
         dir_ch = Path(dir_tmp)
         if (dir_ch.is_dir()):
-            p = subprocess.Popen(["sudo", "rm", "-rf", dir_tmp])
-            p.wait()
+            run_checked(["sudo", "rm", "-rf", dir_tmp],
+                        description="Clean shutdown image directory")
         fn = f"shutdown_{self.arch}.tar.xz"
-        p = subprocess.Popen(["mkdir", "-p", dir_tmp])
-        p.wait()
-        p = subprocess.Popen(f"sudo cat {self.files_dir}/init.cpio | sudo cpio -idm && sudo tar cJpf ../{fn} . && cp ../{fn} {self.out_dir}/{fn}",
-            shell=True, cwd=dir_tmp)
-        p.wait()
-        p = subprocess.Popen(["sudo", "cp", f"{self.out_dir}/{fn}", f"{ROOT_DIR}/root_{self.os_target}_{self.arch}/usr/shutdown.tar.xz"])
-        p.wait()
-        p = subprocess.Popen(["sudo", "rm", "-rf", dir_tmp])
-        p.wait()
+        run_checked(["mkdir", "-p", dir_tmp], description="Create shutdown image directory")
+        with open(f"{self.files_dir}/init.cpio", "rb") as cpio:
+            run_checked(["sudo", "cpio", "-idm"], cwd=dir_tmp, stdin=cpio,
+                        description="Extract shutdown initramfs")
+        run_checked(["sudo", "tar", "cJpf", f"../{fn}", "."], cwd=dir_tmp,
+                    description="Create shutdown archive")
+        run_checked(["cp", f"../{fn}", f"{self.out_dir}/{fn}"], cwd=dir_tmp,
+                    description="Copy shutdown archive")
+        run_checked(["sudo", "cp", f"{self.out_dir}/{fn}",
+                     f"{ROOT_DIR}/root_{self.os_target}_{self.arch}/usr/shutdown.tar.xz"],
+                    description="Install shutdown archive")
+        run_checked(["sudo", "rm", "-rf", dir_tmp],
+                    description="Clean shutdown image directory")
 
     def __initrd(self):
         Logger.build(f"Make uInitrd")
@@ -211,6 +221,7 @@ class Initramfs:
         self.__mkshutdown()
 
     def build(self, os):
+        require_tools("gzip", "lzma", "mkimage", "cpio", "tar")
         self.__prepare()
         self.__busybox(os)
         self.__eudev(os)

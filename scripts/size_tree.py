@@ -49,12 +49,28 @@ class Tree:
         for ch in self.childs:
             ch.print(level + 1, level_max, minsz)
 
+if len(sys.argv) != 2:
+    print(f"Usage: {sys.argv[0]} PATH", file=sys.stderr)
+    raise SystemExit(1)
+
 path = sys.argv[1]
 bn = os.path.dirname(path)
 root = Tree()
 root.name = "."
-p = subprocess.Popen(f"size {path}", shell=True, stdout=subprocess.PIPE)
-for line in p.stdout:
+if os.path.isdir(path) or not os.path.isfile(path):
+    print(f"Invalid binary path: {path}", file=sys.stderr)
+    raise SystemExit(1)
+
+try:
+    p = subprocess.Popen(["size", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+except FileNotFoundError:
+    print("Required tool 'size' was not found", file=sys.stderr)
+    raise SystemExit(1)
+stdout, stderr = p.communicate()
+if p.returncode != 0:
+    print(stderr.decode("utf-8", errors="replace"), file=sys.stderr)
+    raise SystemExit(p.returncode)
+for line in stdout.splitlines():
     parts = line.split()
     if (parts[0] == b'text'):
         continue

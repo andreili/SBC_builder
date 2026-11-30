@@ -507,24 +507,22 @@ class ConfigScan:
     def __apply_fixes(self, path):
         if (path == ""):
             path = CONFIG_DIR
-        with open(f"{path}/kernel_fix.json") as json_data:
-            js_data = json.load(json_data)
-            compatibles = js_data["compatibles"]
-            for key in compatibles:
-                self.compatible[key] = compatibles[key]
-            deps = js_data["deps"]
-            for key in deps:
-                opt = self.__find_opt(key)
-                if (opt == None):
-                    opt = ConfigOpt(key)
-                    opt.opt_body_parse(deps[key], "")
-                    self.opts.append(opt)
-                else:
-                    opt.opt_body_parse(f"depends on {deps[key]}", "")
-            self.systems = js_data["systems"]
-            self.sets = js_data["sets"]
-            self.defaults = js_data["defaults"]
-            json_data.close()
+        js_data = load_json(f"{path}/kernel_fix.json")
+        compatibles = js_data["compatibles"]
+        for key in compatibles:
+            self.compatible[key] = compatibles[key]
+        deps = js_data["deps"]
+        for key in deps:
+            opt = self.__find_opt(key)
+            if (opt == None):
+                opt = ConfigOpt(key)
+                opt.opt_body_parse(deps[key], "")
+                self.opts.append(opt)
+            else:
+                opt.opt_body_parse(f"depends on {deps[key]}", "")
+        self.systems = js_data["systems"]
+        self.sets = js_data["sets"]
+        self.defaults = js_data["defaults"]
     def on_config_opt(self, opt):
         self.opts.append(opt)
     def add_defconfig(self, name, list):
@@ -569,16 +567,13 @@ class ConfigScan:
     def save(self, path=""):
         if (path == ""):
             path = CONFIG_DIR
-        f = open(f"{path}/kernel_cfg_{self.arch}.json", "w")
-        json.dump(self.serialize(), f, indent=1)
-        f.close()
+        with open(f"{path}/kernel_cfg_{self.arch}.json", "w", encoding="utf-8") as f:
+            json.dump(self.serialize(), f, indent=1)
     def load(self, path=""):
         if (path == ""):
             path = CONFIG_DIR
-        with open(f"{path}/kernel_cfg_{self.arch}.json") as json_data:
-            js_data = json.load(json_data)
-            self.deserialize(js_data)
-            json_data.close()
+        js_data = load_json(f"{path}/kernel_cfg_{self.arch}.json")
+        self.deserialize(js_data)
         self.__apply_fixes(path)
     def __cfg_get_default(self, cfg):
         #if (cfg.lower() in self.arch_list):
