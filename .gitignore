@@ -9,3 +9,4 @@ files/initramfs/initramfs.list
 *.tmp
 *.cmd
 *.dtb
+*.img
