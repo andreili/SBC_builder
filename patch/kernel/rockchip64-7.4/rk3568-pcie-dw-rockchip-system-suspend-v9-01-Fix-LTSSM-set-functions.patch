@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sebastian Reichel <sebastian.reichel@collabora.com>
-Date: Thu, 5 Nov 2026 00:47:02 +0100
-Subject: [PATCH 1/9] PCI: dw-rockchip: Fix LTSSM set functions
+Date: Thu, 5 Nov 2026 14:33:09 +0100
+Subject: PCI: dw-rockchip: Fix LTSSM set functions
 
 Before the Rockchip PCIe driver has been switched over to the
 FIELD_PREP_WM16 macro, PCIE_CLIENT_ENABLE_LTSSM and
@@ -12,15 +12,17 @@ PCIE_CLIENT_LD_RQ_RST_GRT. Apparently the conversion missed to make use
 of this new macros resulting in the third bit not being set.
 
 Fixes: 30e919570581 ("PCI: dw-rockchip: Switch to FIELD_PREP_WM16 macro")
-Reviewed-by: Shawn Lin <shawn.lin@rock-chips.com>
 Signed-off-by: Sebastian Reichel <sebastian.reichel@collabora.com>
-Link: https://lore.kernel.org/r/20261105-rockchip-pcie-system-suspend-v8-1-0434b4f373bc@collabora.com
+Signed-off-by: Manivannan Sadhasivam <manivannan.sadhasivam@oss.qualcomm.com>
+Tested-by: Igor Velkov <iav@iav.lv>
+Reviewed-by: Shawn Lin <shawn.lin@rock-chips.com>
+Link: https://patch.msgid.link/20261105-rockchip-pcie-system-suspend-v9-1-a2e55846649e@collabora.com
 ---
  drivers/pci/controller/dwc/pcie-dw-rockchip.c | 10 ++++++----
  1 file changed, 6 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-dw-rockchip.c b/drivers/pci/controller/dwc/pcie-dw-rockchip.c
-index d4a4b64..38c879a 100644
+index 111111111111..222222222222 100644
 --- a/drivers/pci/controller/dwc/pcie-dw-rockchip.c
 +++ b/drivers/pci/controller/dwc/pcie-dw-rockchip.c
 @@ -322,14 +322,16 @@ static void rockchip_pcie_ltssm_trace(struct rockchip_pcie *rockchip,
@@ -44,3 +46,6 @@ index d4a4b64..38c879a 100644
  }
  
  static bool rockchip_pcie_link_up(struct dw_pcie *pci)
+-- 
+Armbian
+

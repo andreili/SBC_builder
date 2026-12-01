@@ -71,7 +71,7 @@
             "is_shared": true,
             "version": "v7.4-rc2",
             "version_type": "tag",
-            "patch_dir": [ "kernel", "kernel/rockchip64-7.2" ],
+            "patch_dir": [ "kernel", "kernel/rockchip64-7.4" ],
             "config_def": "printer_defconfig",
             "target": [ "Image", "modules", "dtbs", "modules_install" ],
             "artifacts":
