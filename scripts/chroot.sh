@@ -25,7 +25,8 @@ MOUNTED=()
 cleanup() {
     set +e
     for mount_point in "${MOUNTED[@]}"; do
-        umount -l "${mount_point}" >/dev/null 2>&1
+        umount "${mount_point}" >/dev/null 2>&1 || \
+            umount -l "${mount_point}" >/dev/null 2>&1
     done
 }
 trap cleanup EXIT HUP INT TERM
@@ -54,8 +55,8 @@ mkdir -p "${DDIR}/var/tmp"
 mount -t tmpfs tmpfs "${DDIR}/var/tmp/"
 MOUNTED=("${DDIR}/var/tmp" "${MOUNTED[@]}")
 
-if [ "$#" -eq 0 ]; then
-    chroot "${DDIR}" /bin/bash
+if [ "$#" -eq 0 ] || [ -z "$*" ]; then
+    chroot "${DDIR}" /bin/bash -i
 else
     chroot "${DDIR}" /bin/bash -c "$*"
 fi

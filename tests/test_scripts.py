@@ -32,6 +32,11 @@ class ScriptTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "exit code"):
             lib.run_checked(["sh", "-c", "exit 7"], description="Test command")
 
+    def test_run_checked_handles_string_command(self):
+        lib = load_module("sbc_lib_string", ROOT / "scripts" / "lib.py")
+        result = lib.run_checked("exit 0", shell=True)
+        self.assertEqual(result.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

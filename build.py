@@ -74,7 +74,7 @@ if (args.target != ""):
         if (target == "initramfs"):
             init = Initramfs()
             init.build(os)
-        elif target not in target_board.targets_list():
+        elif target.split("-", 1)[0] not in target_board.targets_list():
             parser.error(
                 f"Unknown target '{target}'. Available: {', '.join(target_board.targets_list())}"
             )

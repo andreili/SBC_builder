@@ -28,7 +28,7 @@ def load_json(path):
 
 def run_checked(args, *, cwd=None, env=None, stdin=None, stdout=None,
                 stderr=None, shell=False, timeout=None, description=None):
-    command_text = " ".join(str(arg) for arg in args) if not shell else str(args)
+    command_text = " ".join(str(arg) for arg in args) if isinstance(args, (list, tuple)) else str(args)
     try:
         result = subprocess.run(
             args,

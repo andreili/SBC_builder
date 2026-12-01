@@ -74,7 +74,14 @@ for line in stdout.splitlines():
     parts = line.split()
     if (parts[0] == b'text'):
         continue
-    size = parts[3]
-    fn = parts[5].decode("utf-8").replace(f"{bn}/", "")
-    root.add(fn, int(size))
+    if len(parts) < 6:
+        print(f"Unrecognized size output: {line.decode('utf-8', errors='replace')}", file=sys.stderr)
+        raise SystemExit(1)
+    try:
+        size = int(parts[3])
+    except ValueError:
+        print(f"Invalid size value in size output: {parts[3]!r}", file=sys.stderr)
+        raise SystemExit(1)
+    fn = parts[5].decode("utf-8", errors="replace").replace(f"{bn}/", "")
+    root.add(fn, size)
 root.print(0, 3, 1024*2)

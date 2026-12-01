@@ -178,8 +178,15 @@ class Initramfs:
 
     def __mkimage(self):
         Logger.build(f"\tImage")
-        mkimage_arch = {"aarch64": "arm64", "armv7l": "arm", "arm": "arm",
-                        "x86_64": "x86"}
+        mkimage_arch = {
+            "aarch64": "arm64",
+            "arm": "arm",
+            "armv6": "arm",
+            "armv6l": "arm",
+            "armv7": "arm",
+            "armv7l": "arm",
+            "x86_64": "x86",
+        }
         arch = mkimage_arch.get(self.arch)
         if arch is None:
             raise RuntimeError(f"Unsupported initramfs architecture '{self.arch}'")

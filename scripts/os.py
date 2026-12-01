@@ -157,7 +157,7 @@ class OS:
         self.__chroot(cmd, dir=dir)
 
     def __st3_update(self, dir, step):
-        self.update_all()()
+        self.update_all()
 
     def __st3_soft_inst(self, dir, step):
         sw_list = " ".join(step["soft_inst"])
@@ -273,8 +273,11 @@ class OS:
         if (k_target == None):
             Logger.error("Can't find kernel target for chroot!")
         Logger.os(f"Start chroot'ed command '{command}' into '{dir}', with kernel at '{k_target.sources.work_dir}'...")
-        self.__sudo(["bash", f"{ROOT_DIR}/scripts/chroot.sh", dir, ROOT_DIR,
-            k_target.sources.work_dir, command], stdout=stdout)
+        args = ["bash", f"{ROOT_DIR}/scripts/chroot.sh", dir, ROOT_DIR,
+                k_target.sources.work_dir]
+        if command:
+            args.append(command)
+        self.__sudo(args, stdout=stdout)
 
     def umount_safe(self):
         self.__sudo(["umount", "--all-targets", "--recursive", self.root_dir])

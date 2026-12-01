@@ -186,7 +186,8 @@ class Sources:
         hash_remote = self.git_work_get_hash_remote()
         if (hash_local == "") or (hash_local == "@") or (hash_local != hash_remote):
             Logger.git(f"\tUpdate references: {hash_local}->{hash_remote}")
-            self.repo.git.fetch("--no-tags", self.bare_dir, self.__parse_version())
+            ref = "HEAD" if self.type == "head" else self.__parse_version()
+            self.repo.git.fetch("--no-tags", self.bare_dir, ref)
             #git fetch --no-tags "${repo_local}" "${ref_name}"
         Logger.git(f"\tCheckout: {hash_remote}")
         self.repo.git.checkout("-f", "-q", hash_remote)
