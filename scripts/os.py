@@ -51,7 +51,8 @@ class OS:
             [ "soft_inst", self.__st3_soft_inst ],
             [ "soft_clean",self.__st3_soft_clean],
             [ "sudo",      self.__st3_sudo      ],
-            [ "cleanup",   self.__st3_cleanup   ]
+            [ "cleanup",   self.__st3_cleanup   ],
+            [ "deep_cleanup", self.__st3_deep_cleanup ]
         ]
 
     def __relaunch_as_sudo(self):
@@ -191,6 +192,9 @@ class OS:
         excl_list = step["cleanup"]
         self.cleanup(dir, excl_list)
 
+    def __st3_deep_cleanup(self, dir, step):
+        self.__deep_cleanup(dir)
+
     def __stage3_steps(self, info, text, dir=""):
         if (dir == ""):
             dir = self.root_dir
@@ -325,6 +329,70 @@ class OS:
     def pack(self):
         return self.__do_archive("excl_min", "FULL", self.root_dir)
 
+    def __deep_cleanup(self, dir):
+        root = Path(dir)
+        if not root.is_dir():
+            return
+
+        Logger.os(f"Deep-clean image tree '{dir}'...")
+        cache_dirs = {
+            "__pycache__", ".cache", ".pytest_cache", ".mypy_cache",
+            ".ruff_cache"
+        }
+        bytecode_suffixes = {".pyc", ".pyo"}
+        temp_suffixes = ("~", ".tmp", ".temp", ".bak")
+        removed = 0
+
+        for current, dir_names, file_names in os.walk(root, topdown=True, followlinks=False):
+            current_path = Path(current)
+
+            for dir_name in list(dir_names):
+                path = current_path / dir_name
+                if path.is_symlink():
+                    if not path.exists():
+                        path.unlink()
+                        removed += 1
+                    dir_names.remove(dir_name)
+                elif dir_name in cache_dirs:
+                    shutil.rmtree(path, ignore_errors=True)
+                    dir_names.remove(dir_name)
+                    removed += 1
+
+            for file_name in file_names:
+                path = current_path / file_name
+                if path.is_symlink():
+                    if not path.exists():
+                        path.unlink()
+                        removed += 1
+                elif path.suffix in bytecode_suffixes or file_name.endswith(temp_suffixes):
+                    path.unlink(missing_ok=True)
+                    removed += 1
+
+        for rel_dir in ("var/cache", "var/tmp", "tmp", "run"):
+            path = root / rel_dir
+            if path.is_symlink():
+                continue
+            if path.is_dir():
+                shutil.rmtree(path)
+                path.mkdir(parents=True)
+                removed += 1
+
+        for rel_dir in ("usr/lib", "usr/lib64", "usr/libexec"):
+            path = root / rel_dir
+            if not path.is_dir():
+                continue
+            for path_obj in path.rglob("*"):
+                if path_obj.is_file() and path_obj.suffix == ".a":
+                    path_obj.unlink()
+                    removed += 1
+
+        venv_bak = root / "var/lib/homeassistant/venv_bak"
+        if venv_bak.is_dir():
+            shutil.rmtree(venv_bak)
+            removed += 1
+
+        Logger.os(f"\tDeep cleanup removed {removed} cache, temporary, or broken entries.")
+
     def  __tmp_clean(self, path):
         Logger.os(f"Clean directory '{path}'...")
         t_dir = Path(path)
@@ -377,6 +445,7 @@ class OS:
         self.__sudo(f"rm -f {temp_dir}/usr/bin/qemu-{qemu_fn}")
         # pack system to archive
         arch_path = self.__do_archive("", "OS", temp_dir)
+        self.__deep_cleanup(temp_dir)
         # make sqh and link it to the output directory
         sqh_fn = parse_variables(f"root_{self.os_target}_" + "%{ARCH}%_%{DATE}%.sqh")
         sqh_fn_short = parse_variables(f"root_{self.os_target}_" + "%{ARCH}%.sqh")

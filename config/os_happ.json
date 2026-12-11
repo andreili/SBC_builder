@@ -3,7 +3,7 @@
     [
         "USER_LOGIN:homeassistant",
         "USER_ID:1200",
-        "HAPP_VER:2026.8.0",
+        "HAPP_VER:2026.12.2",
         "PYTHON_VERSION:3_14",
         "PYTHON_VERSION_M:3.14"
     ],
@@ -63,6 +63,7 @@
             },
             { "soft_clean": "default" },
             { "chroot": "mkdir -p /var/lib/%{USER_LOGIN}%" },
+            { "chroot": "if [ -d /var/lib/%{USER_LOGIN}%/venv_bak ]; then rm -rf /var/lib/%{USER_LOGIN}%/venv_bak; fi" },
             {
                 "file": "/var/lib/%{USER_LOGIN}%/update.sh",
                 "append": false,
@@ -194,7 +195,8 @@
             { "chroot": "find /usr/lib64 -iname '*.a' -exec rm -f {} \\;" },
             { "chroot": "find /usr/libexec -iname '*.a' -exec rm -f {} \\;" },
             { "cleanup": "excl" },
-            { "cleanup": "no_compiler" }
+            { "cleanup": "no_compiler" },
+            { "deep_cleanup": true }
         ]
     },
     "board_overlays":
